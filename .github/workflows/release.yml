@@ -89,7 +89,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ env.TAG }}
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Everything a release needs is tracked (not ignored) and the tag matches the version
@@ -185,7 +185,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ env.TAG }}
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Build with PyInstaller (core + the default provider; the other providers are not bundled)
