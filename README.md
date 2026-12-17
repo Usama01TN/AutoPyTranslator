@@ -35,7 +35,8 @@ autopytranslator translate myapp/ --from en --to ar,fr
 13. [Python versions](#python-versions)
 14. [What changed in 2.0 (and in the providers folder)](#what-changed-in-20)
 15. [Development](#development)
-16. [Credits and license](#credits-and-license)
+16. [Support](#support)
+17. [Credits and license](#credits-and-license)
 
 ---
 
@@ -96,7 +97,6 @@ Mark the strings your app shows with a translation function. `translate`, `tr`, 
 from autopytranslator import AutoTranslate
 
 tr = AutoTranslate(source_language="en", target_language="fr")
-
 print(tr.translate("Welcome to my program"))
 print(tr("Hello, {name}!").format(name="Sam"))
 ```
