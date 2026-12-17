@@ -157,10 +157,10 @@ jobs:
           [ "${{ needs.build.outputs.prerelease }}" = "true" ] && flags="--prerelease"
           files=$(ls assets/* | grep -v 'release-notes.md')
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+            gh release edit "$TAG" --title "${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
             gh release upload "$TAG" $files --clobber
           else
-            gh release create "$TAG" $files --verify-tag --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+            gh release create "$TAG" $files --verify-tag --title "${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
           fi
 
   executables:
