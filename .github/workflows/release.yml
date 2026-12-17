@@ -1,7 +1,9 @@
 name: Release
 
 # Releasing:  git tag v2.0.0 && git push origin v2.0.0
-# Forcing a (re-)release of an existing tag, e.g. after fixing the workflow: Actions > Release > Run workflow.
+# By hand: Actions > Release > Run workflow, with the tag. A tag that does not exist yet is created on the commit of
+# the branch you run it from (after checking that it matches autopytranslator/version.py); an existing tag is
+# released again, its files replaced.
 # Neither path reads .gitignore or paths filters, so the release is always built from the tagged commit.
 on:
   push:
@@ -11,6 +13,10 @@ on:
       tag:
         description: "Tag to release, e.g. v2.0.0 (the release is created or updated, its files replaced)"
         required: true
+      create_tag:
+        description: "Create the tag on this branch's latest commit when it does not exist yet"
+        type: boolean
+        default: true
       publish_pypi:
         description: "Upload to PyPI too"
         type: boolean
@@ -23,10 +29,53 @@ env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  prepare:
+    name: Check the tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # only used to create a missing tag in a manual run
+    steps:
+      - name: The tag name looks like a release tag
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error::'$TAG' is not a release tag. Use the form v2.0.0"
+            exit 1
+          fi
+      - name: Does the tag exist on GitHub?
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Stop with instructions when the tag is missing
+        if: steps.tag.outputs.exists != 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.create_tag != 'true')
+        run: |
+          echo "::error::The tag $TAG does not exist on GitHub, so there is nothing to release. Create and push it first: git tag $TAG && git push origin $TAG   (or run this workflow by hand with create_tag ticked)"
+          exit 1
+      - name: Create the missing tag (manual run only)
+        if: steps.tag.outputs.exists != 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.create_tag == 'true'
+        uses: actions/checkout@v6
+      - name: Tag the commit, if the tag matches its version
+        if: steps.tag.outputs.exists != 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.create_tag == 'true'
+        run: |
+          version=$(python3 -c "from runpy import run_path; print(run_path('autopytranslator/version.py')['__version__'])")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Not creating $TAG: this branch is at version $version (autopytranslator/version.py). Fix the version or the tag name."
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"
+          echo "Created $TAG on $(git rev-parse --short HEAD)"
+
   tests:
+    needs: prepare
     uses: ./.github/workflows/ci.yml
     with:
-      ref: ${{ github.event.inputs.tag || github.ref_name }}
+      ref: refs/tags/${{ github.event.inputs.tag || github.ref_name }}
       light: true   # Windows / macOS were already tested on the commit; their runner queues must not delay a release
 
   build:
@@ -39,7 +88,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -135,7 +184,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
