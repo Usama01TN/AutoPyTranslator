@@ -4,28 +4,29 @@ on:
   push:
     branches: [main, master]
   pull_request:
-  workflow_call:   # the release workflow runs the same checks before it publishes anything
+  workflow_call:   # the release workflow runs the Linux part of these checks before it publishes anything
     inputs:
       ref:
         description: "Git ref to test (empty: the ref that triggered the workflow)"
         type: string
         default: ""
+      light:
+        description: "Linux jobs only (a busy Windows / macOS runner pool must never hold a release back)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   test:
-    name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Tests (Python ${{ matrix.python }}, ubuntu-24.04)
+    # Pinned on purpose: ubuntu-latest now means Ubuntu 26.04, which has no Python 3.8 / 3.9 builds for setup-python.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-        include:
-          - {os: windows-latest, python: "3.12"}
-          - {os: macos-latest, python: "3.12"}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,9 +39,30 @@ jobs:
       - name: Run the tests
         run: python -m pytest tests -q
 
+  test-other-os:
+    name: Tests (Python 3.12, ${{ matrix.os }})
+    if: ${{ !inputs.light }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install (core + the default provider + test tools)
+        run: python -m pip install -e ".[deep-translator,dev]"
+      - name: Run the tests
+        run: python -m pytest tests -q
+
   package:
     name: Package and extras
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:

@@ -27,11 +27,12 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ github.event.inputs.tag || github.ref_name }}
+      light: true   # Windows / macOS were already tested on the commit; their runner queues must not delay a release
 
   build:
     name: Build the release files
     needs: tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.meta.outputs.version }}
       prerelease: ${{ steps.meta.outputs.prerelease }}
@@ -82,17 +83,52 @@ jobs:
           path: release-notes.md
           if-no-files-found: error
 
+  github-release:
+    name: GitHub release (sdist, wheel, notes)
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd assets
+          sha256sum autopytranslator-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update the release (an existing release gets its files replaced)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=""
+          [ "${{ needs.build.outputs.prerelease }}" = "true" ] && flags="--prerelease"
+          files=$(ls assets/* | grep -v 'release-notes.md')
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+            gh release upload "$TAG" $files --clobber
+          else
+            gh release create "$TAG" $files --verify-tag --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+          fi
+
   executables:
     name: Standalone executable (${{ matrix.label }})
-    needs: build
-    # A platform that fails to build must not block the PyPI files and the other platforms from being released.
+    # The release already exists at this point and every platform attaches its file on its own, so a slow or
+    # missing macOS runner can delay only its own file, never the release or PyPI.
+    needs: [build, github-release]
     continue-on-error: true
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, label: linux-x64, exe: autopytranslator}
+          - {os: ubuntu-24.04, label: linux-x64, exe: autopytranslator}   # built on 24.04 for older glibc than ubuntu-latest
           - {os: windows-latest, label: windows-x64, exe: autopytranslator.exe}
           - {os: macos-latest, label: macos-arm64, exe: autopytranslator}
           - {os: macos-15-intel, label: macos-x64, exe: autopytranslator}
@@ -116,48 +152,19 @@ jobs:
           cp "$path" "out/$name"
           chmod +x "out/$name" || true
           "out/$name" -V
-      - uses: actions/upload-artifact@v6
-        with:
-          name: exe-${{ matrix.label }}
-          path: out/*
-          if-no-files-found: error
-
-  github-release:
-    name: GitHub release
-    needs: [build, executables]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v6
-        with:
-          path: assets
-          merge-multiple: true
-      - name: Checksums
-        run: |
-          cd assets
-          sha256sum autopytranslator-* > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Create or update the release (existing releases get their files replaced)
+          (cd out && python -c "import hashlib,sys; n=sys.argv[1]; print(hashlib.sha256(open(n,'rb').read()).hexdigest()+'  '+n)" "$name" > "$name.sha256" && cat "$name.sha256")
+      - name: Attach to the GitHub release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          flags=""
-          [ "${{ needs.build.outputs.prerelease }}" = "true" ] && flags="--prerelease"
-          files=$(ls assets/* | grep -v 'release-notes.md')
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
-            gh release upload "$TAG" $files --clobber
-          else
-            gh release create "$TAG" $files --verify-tag --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
-          fi
+        run: gh release upload "$TAG" out/* --clobber
 
   pypi:
     name: Publish to PyPI
     needs: build
     if: github.event_name == 'push' || github.event.inputs.publish_pypi == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: pypi
       url: https://pypi.org/project/autopytranslator/${{ needs.build.outputs.version }}/

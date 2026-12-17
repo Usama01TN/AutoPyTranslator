@@ -10,7 +10,8 @@ from autopytranslator.registry import Provider
 from os.path import dirname, isdir, join, basename, exists
 from os import chmod, stat, listdir, makedirs
 from tests.conftest import FakePlugin
-from pytest import raises, fixture
+from pytest import raises, fixture, mark
+from sys import platform
 from json import loads, dumps
 import io
 
@@ -100,6 +101,7 @@ def test_inplace_without_backup_and_dry_run(proj):
     assert not exists(join(proj, 'app.py.bak'))
 
 
+@mark.skipif(platform.startswith('win'), reason='Windows has no POSIX permission bits: chmod only toggles read-only')
 def test_inplace_keeps_file_permissions(proj):
     path = join(proj, 'app.py')
     chmod(path, 0o755)
