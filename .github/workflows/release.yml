@@ -72,12 +72,12 @@ jobs:
           body += "\n\n## Install\n\n```bash\npip install autopytranslator==%s\npip install \"autopytranslator[deep-translator]==%s\"   # a provider's extra\npip install \"autopytranslator[all]==%s\"                # every provider\n```\n" % (version, version, version)
           io.open("release-notes.md", "w", encoding="utf-8").write(body)
           PY
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: python-dist
           path: dist-out/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: release-notes.md
