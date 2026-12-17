@@ -1,0 +1,7 @@
+# Core runtime requirement. Providers are installed with extras instead, e.g.
+#   pip install "autopytranslator[deep-translator]"   (the default provider)
+#   pip install "autopytranslator[ctranslate2]"
+#   pip install "autopytranslator[all]"
+# Python 2 / < 3.7: run `python deeptranslator_setup.py` (installs a converted deep-translator) and
+requests
+beautifulsoup4==4.9.3; python_version < "3"

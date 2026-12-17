@@ -1,0 +1,8 @@
+include README.md LICENSE CHANGELOG.md requirements.txt translator.json pyproject.toml
+include install.py build_exe.py deeptranslator_setup.py miniapp.py
+recursive-include autopytranslator *.md *.py
+recursive-include assets *.svg *.png *.ico *.md *.py
+recursive-include tests *.py
+global-exclude __pycache__ *.py[cod] *.bak .DS_Store
+prune .idea
+prune .github

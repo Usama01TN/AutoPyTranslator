@@ -1,0 +1,175 @@
+name: Release
+
+# Releasing:  git tag v2.0.0 && git push origin v2.0.0
+# Forcing a (re-)release of an existing tag, e.g. after fixing the workflow: Actions > Release > Run workflow.
+# Neither path reads .gitignore or paths filters, so the release is always built from the tagged commit.
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, e.g. v2.0.0 (the release is created or updated, its files replaced)"
+        required: true
+      publish_pypi:
+        description: "Upload to PyPI too"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+  build:
+    name: Build the release files
+    needs: tests
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Everything a release needs is tracked (not ignored) and the tag matches the version
+        id: meta
+        run: |
+          for f in setup.py pyproject.toml MANIFEST.in README.md LICENSE CHANGELOG.md \
+                   autopytranslator/version.py autopytranslator/extras.py \
+                   .github/workflows/release.yml .github/workflows/ci.yml; do
+            git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "::error::$f is missing or not tracked (is it in .gitignore?)"; exit 1; }
+            if git check-ignore -q --no-index "$f"; then echo "::error::$f matches a .gitignore rule"; exit 1; fi
+          done
+          version=$(python -c "from runpy import run_path; print(run_path('autopytranslator/version.py')['__version__'])")
+          if [ "$TAG" != "v$version" ]; then echo "::error::tag $TAG does not match version $version in autopytranslator/version.py"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *a[0-9]*|*b[0-9]*|*rc[0-9]*|*.dev[0-9]*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
+      - name: Build the sdist and the wheel
+        run: |
+          python -m pip install build twine
+          python -m build --outdir dist-out
+          python -m twine check --strict dist-out/*
+      - name: Release notes from CHANGELOG.md
+        run: |
+          python - <<'PY'
+          import io, re
+          version = "${{ steps.meta.outputs.version }}"
+          text = io.open("CHANGELOG.md", encoding="utf-8").read().replace("\r\n", "\n")
+          found = re.search(r"^## %s:?[ \t]*\n(.*?)(?=^## |\Z)" % re.escape(version), text, re.S | re.M)
+          body = found.group(1).strip() if found else "Release %s." % version
+          body += "\n\n## Install\n\n```bash\npip install autopytranslator==%s\npip install \"autopytranslator[deep-translator]==%s\"   # a provider's extra\npip install \"autopytranslator[all]==%s\"                # every provider\n```\n" % (version, version, version)
+          io.open("release-notes.md", "w", encoding="utf-8").write(body)
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: python-dist
+          path: dist-out/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  executables:
+    name: Standalone executable (${{ matrix.label }})
+    needs: build
+    # A platform that fails to build must not block the PyPI files and the other platforms from being released.
+    continue-on-error: true
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, label: linux-x64, exe: autopytranslator}
+          - {os: windows-latest, label: windows-x64, exe: autopytranslator.exe}
+          - {os: macos-latest, label: macos-arm64, exe: autopytranslator}
+          - {os: macos-15-intel, label: macos-x64, exe: autopytranslator}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build with PyInstaller (core + the default provider; the other providers are not bundled)
+        shell: bash
+        run: |
+          python -m pip install ".[deep-translator]"
+          python build_exe.py
+          path=$(ls "${{ needs.build.outputs.version }}"/*/*/"${{ matrix.exe }}" | head -n 1)
+          test -f "$path"
+          mkdir out
+          name="autopytranslator-${{ needs.build.outputs.version }}-${{ matrix.label }}"
+          [ "${{ matrix.exe }}" = "autopytranslator.exe" ] && name="$name.exe"
+          cp "$path" "out/$name"
+          chmod +x "out/$name" || true
+          "out/$name" -V
+      - uses: actions/upload-artifact@v6
+        with:
+          name: exe-${{ matrix.label }}
+          path: out/*
+          if-no-files-found: error
+
+  github-release:
+    name: GitHub release
+    needs: [build, executables]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd assets
+          sha256sum autopytranslator-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Create or update the release (existing releases get their files replaced)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=""
+          [ "${{ needs.build.outputs.prerelease }}" = "true" ] && flags="--prerelease"
+          files=$(ls assets/* | grep -v 'release-notes.md')
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+            gh release upload "$TAG" $files --clobber
+          else
+            gh release create "$TAG" $files --verify-tag --title "AutoPyTranslator ${{ needs.build.outputs.version }}" --notes-file assets/release-notes.md $flags
+          fi
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    if: github.event_name == 'push' || github.event.inputs.publish_pypi == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/autopytranslator/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write   # PyPI trusted publishing (no token needed)
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true   # re-running a release must not fail on files PyPI already has
+          # Trusted publishing is used unless a PYPI_API_TOKEN secret exists (then it is the fallback).
+          password: ${{ secrets.PYPI_API_TOKEN }}

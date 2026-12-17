@@ -1,0 +1,18 @@
+{
+  "translators": "https://github.com/UlionTse/translators",
+  "translate": "https://github.com/Animenosekai/translate",
+  "translatorai": "https://pypi.org/project/translatorai",
+  "argos-translate": "https://github.com/argosopentech/argos-translate",
+  "LibreTranslate": "https://github.com/LibreTranslate/LibreTranslate",
+  "deep-translator": "https://github.com/nidhaloff/deep-translator",
+  "CTranslate2": "https://github.com/OpenNMT/CTranslate2",
+  "Gemini": "",
+  "OpenRoute": "",
+  "OmniRoute": "",
+  "tunisian-msa-parallel-corpus-evaluated": "https://huggingface.co/datasets/tunis-ai/tunisian-msa-parallel-corpus-evaluated",
+  "tunbert": "https://github.com/instadeepai/tunbert",
+  "3aransia": [
+    "https://github.com/3aransia/3aransia.api",
+    "https://github.com/3aransia/3aransia"
+  ]
+}

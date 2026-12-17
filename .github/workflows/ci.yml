@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_call:   # the release workflow runs the same checks before it publishes anything
+    inputs:
+      ref:
+        description: "Git ref to test (empty: the ref that triggered the workflow)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        include:
+          - {os: windows-latest, python: "3.12"}
+          - {os: macos-latest, python: "3.12"}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (core + the default provider + test tools)
+        run: python -m pip install -e ".[deep-translator,dev]"
+      - name: Run the tests
+        run: python -m pytest tests -q
+
+  package:
+    name: Package and extras
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the sdist and the wheel
+        run: |
+          python -m pip install build twine
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          python -m twine check --strict "$RUNNER_TEMP"/dist/*
+      - name: Every extra must resolve
+        run: |
+          wheel=$(ls "$RUNNER_TEMP"/dist/*.whl)
+          for extra in $(unzip -p "$wheel" '*/METADATA' | sed -n 's/^Provides-Extra: //p'); do
+            echo "::group::autopytranslator[$extra]"
+            python -m pip install --dry-run -q "$wheel[$extra]"
+            echo "::endgroup::"
+          done

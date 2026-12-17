@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+*.bak
+
+# Local build output only. Release files are built by CI (.github/workflows/release.yml) and attached to the
+# GitHub release / uploaded to PyPI, so nothing that a release needs is read from these folders.
+/build/
+/dist/
+# build_exe.py writes <version>/<platform>/<arch>, e.g. 2.0.0/linux/x64
+/[0-9]*.[0-9]*.[0-9]*/
+
+# IDE
+.idea/
+
+# Never ignore anything the release depends on (a negation here wins over any broader pattern above).
+!/.github/
+!/.github/**
+!/assets/
+!/assets/**
+!/MANIFEST.in
+!/pyproject.toml
+!/setup.py
+!/setup.cfg
+!/requirements.txt
+!/CHANGELOG.md
+!/LICENSE
+!/README.md
+!/autopytranslator/
+!/autopytranslator/**
+!/tests/
+!/tests/**

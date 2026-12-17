@@ -1,0 +1,13 @@
+aaransia
+argostranslate
+sentencepiece
+ctranslate2
+translatepy
+deep-translator
+huggingface-hub
+pyarrow
+translators
+translatorai
+transformers
+ollama
+httpx

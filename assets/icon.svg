@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AutoPyTranslator icon">
+    <defs>
+        <linearGradient id="ibg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#3B82F6"/><stop offset=".55" stop-color="#6366F1"/>
+            <stop offset="1" stop-color="#7C3AED"/>
+        </linearGradient>
+        <radialGradient id="iglow" cx=".22" cy=".12" r=".75">
+            <stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ishade" cx=".85" cy=".95" r=".7">
+            <stop offset="0" stop-color="#1E1B4B" stop-opacity=".5"/><stop offset="1" stop-color="#1E1B4B" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="iyellow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FFB000"/>
+        </linearGradient>
+        <linearGradient id="iwhite" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE6FF"/>
+        </linearGradient>
+    </defs>
+    <rect width="512" height="512" rx="116" fill="url(#ibg)"/><rect width="512" height="512" rx="116" fill="url(#iglow)"/><rect width="512" height="512" rx="116" fill="url(#ishade)"/><rect x="1.5" y="1.5" width="509" height="509" rx="114.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/>
+    <g stroke-linejoin="round">
+        <path d="M126 78 H266 A56 56 0 0 1 322 134 V198 A56 56 0 0 1 266 254 H172 L86.8 310 L126 254 A56 56 0 0 1 70 198 V134 A56 56 0 0 1 126 78 Z" fill="#0B1030" fill-opacity=".16" transform="translate(0 12)"/>
+        <path d="M126 78 H266 A56 56 0 0 1 322 134 V198 A56 56 0 0 1 266 254 H172 L86.8 310 L126 254 A56 56 0 0 1 70 198 V134 A56 56 0 0 1 126 78 Z" fill="url(#iwhite)" stroke="url(#iwhite)" stroke-width="6"/>
+        <path d="M246 196 H386 A56 56 0 0 1 442 252 V316 A56 56 0 0 1 386 372 L425.2 428 L340 372 H246 A56 56 0 0 1 190 316 V252 A56 56 0 0 1 246 196 Z" fill="#0B1030" fill-opacity=".22" transform="translate(0 12)"/>
+        <path d="M246 196 H386 A56 56 0 0 1 442 252 V316 A56 56 0 0 1 386 372 L425.2 428 L340 372 H246 A56 56 0 0 1 190 316 V252 A56 56 0 0 1 246 196 Z" fill="url(#iyellow)" stroke="url(#iyellow)" stroke-width="6"/>
+    </g>
+    <path d="M141.02 220.57 178.52 111.43H213.28L250.95 220.57H221.52L206.72 172.61Q203.17 160.58 199.66 148.35Q196.14 136.12 192.43 121.83H199.58Q195.76 136.12 192.19 148.35Q188.62 160.58 184.94 172.61L169.65 220.57H141.02ZM166.77 199.58V178.96H225.25V199.58H166.77Z" fill="#1B2559"/>
+    <path d="M324.7 353.72Q310.16 353.72 299.06 348.92Q287.96 344.11 281.82 335.14Q275.68 326.18 275.68 313.92Q275.68 301.56 281.82 292.68Q287.96 283.8 299.06 278.99Q310.16 274.18 324.76 274.18H356.27V298.78H324.76Q314.07 298.78 309.33 302.51Q304.6 306.23 304.6 313.98Q304.6 321.68 309.33 325.4Q314.07 329.12 324.7 329.12Q328.69 329.12 334.52 328.67Q340.35 328.22 348.44 327.26L352.62 350.3Q345.16 351.88 338.25 352.8Q331.34 353.72 324.7 353.72ZM301.47 294.6Q293.26 286.33 289.34 277.9Q285.42 269.48 285.42 259.85Q285.42 249.62 289.38 241.26Q293.33 232.89 300.08 226.79Q306.83 220.69 315.59 217.46Q324.36 214.24 333.93 214.24Q339.12 214.24 344.54 215.2Q349.95 216.15 354.83 217.89L346.83 241.06Q343.71 239.98 340.84 239.41Q337.96 238.84 335.07 238.84Q328.71 238.84 324.01 241.47Q319.31 244.1 316.8 248.76Q314.28 253.41 314.28 259.41Q314.28 264.68 316.41 269.29Q318.53 273.9 322.65 277.94L301.47 294.6Z" fill="#1B2559"/>
+</svg>
